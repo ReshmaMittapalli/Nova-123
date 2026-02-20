@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>{% block title %}CurricuForge{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+{% block head %}{% endblock %}
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div id="progressBar"></div>
+
+<nav class="nav glass">
+  <div class="nav-inner">
+    <a href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('index') }}" class="logo">
+      <div class="logo-mark">CF</div>
+      <span class="logo-text">CurricuForge</span>
+    </a>
+    <div class="nav-right">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard') }}" class="nav-pill {% if request.endpoint=='dashboard' %}active{% endif %}">Dashboard</a>
+        <a href="{{ url_for('forge_page') }}" class="nav-pill {% if request.endpoint=='forge_page' %}active{% endif %}">Forge</a>
+        <div class="nav-user">
+          <div class="nav-avatar">{{ current_user.name[0].upper() }}</div>
+          <span class="nav-name">{{ current_user.name.split()[0] }}</span>
+          <a href="{{ url_for('logout') }}" class="nav-logout">Sign Out</a>
+        </div>
+      {% else %}
+        <a href="{{ url_for('auth_page') }}" class="nav-pill">Sign In</a>
+        <a href="{{ url_for('auth_page') }}" class="nav-cta">Get Started →</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<main>{% block content %}{% endblock %}</main>
+
+<script src="{{ url_for('static', filename='js/bg.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

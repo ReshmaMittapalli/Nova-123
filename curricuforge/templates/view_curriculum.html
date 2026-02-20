@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ curriculum.title }} — CurricuForge{% endblock %}
+{% block content %}
+
+<section class="view-section">
+  <div class="view-inner">
+
+    <div class="view-breadcrumb">
+      <a href="{{ url_for('dashboard') }}">← Dashboard</a>
+      <span>/</span>
+      <span>{{ curriculum.title }}</span>
+    </div>
+
+    <!-- HEADER -->
+    <div class="res-header glass">
+      <div class="res-chips">
+        <span class="rchip teal">{{ data.level }}</span>
+        <span class="rchip purple">{{ data.duration_weeks }} Weeks</span>
+        <span class="rchip gold">{{ data.teaching_mode or 'In-Person' }}</span>
+        <span class="rchip green">{{ curriculum.created[:10] }}</span>
+        {% if curriculum.is_favorite %}<span class="rchip yellow">⭐ Favourite</span>{% endif %}
+      </div>
+      <div class="res-title">{{ data.course_title }}</div>
+      <div class="res-desc">{{ data.description }}</div>
+      <div class="res-actions">
+        <button class="btn-export" onclick="exportReport({{ curriculum.id }})">↓ Export Report</button>
+        <button class="fav-btn-lg {% if curriculum.is_favorite %}active{% endif %}" id="favBtn"
+                onclick="toggleFav({{ curriculum.id }})">
+          {% if curriculum.is_favorite %}⭐ Unfavourite{% else %}☆ Add to Favourites{% endif %}
+        </button>
+        <a href="{{ url_for('forge_page') }}" class="btn-reset">⚡ New Curriculum</a>
+      </div>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="view-stats">
+      <div class="vs-card glass"><div class="vs-n">{{ data.modules|length }}</div><div class="vs-l">Modules</div></div>
+      <div class="vs-card glass"><div class="vs-n">{{ data.learning_outcomes|length }}</div><div class="vs-l">Learning Outcomes</div></div>
+      <div class="vs-card glass"><div class="vs-n">{{ data.skills|length }}</div><div class="vs-l">Skills Mapped</div></div>
+      <div class="vs-card glass"><div class="vs-n">{{ data.suggested_resources|length }}</div><div class="vs-l">Resources</div></div>
+    </div>
+
+    <!-- OUTCOMES -->
+    <div class="res-block glass">
+      <div class="block-label c1">✦ Learning Outcomes</div>
+      <ul class="outcomes-ul">
+        {% for o in data.learning_outcomes %}<li>{{ o }}</li>{% endfor %}
+      </ul>
+    </div>
+
+    <!-- SKILLS -->
+    <div class="res-block glass">
+      <div class="block-label c2">◎ Skills Developed</div>
+      <div class="skills-wrap">
+        {% for s in data.skills %}<span class="skill">{{ s }}</span>{% endfor %}
+      </div>
+    </div>
+
+    <!-- MODULES FULL -->
+    <div class="res-block glass">
+      <div class="block-label c3">⬡ Weekly Module Breakdown</div>
+      <div class="modules-full">
+        {% for m in data.modules %}
+        <div class="mod-full-card glass">
+          <div class="mfc-header">
+            <div class="mfc-week">Week {{ m.week }}</div>
+            <div class="mfc-title">{{ m.title }}</div>
+            <span class="mod-assess">{{ m.assessments or 'Assignment' }}</span>
+          </div>
+          <div class="mfc-body">
+            <div class="mfc-col">
+              <div class="mfc-col-label">Topics Covered</div>
+              <ul class="mfc-list">{% for t in m.topics %}<li>{{ t }}</li>{% endfor %}</ul>
+            </div>
+            <div class="mfc-col">
+              <div class="mfc-col-label">Learning Outcomes</div>
+              <ul class="mfc-list outcomes">{% for o in m.outcomes %}<li>{{ o }}</li>{% endfor %}</ul>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- RESOURCES -->
+    <div class="res-block glass">
+      <div class="block-label c4">◈ Suggested Resources</div>
+      <div class="res-list">
+        {% for r in data.suggested_resources %}
+        <div class="res-row">
+          <div class="res-type">{{ r.type }}</div>
+          <div class="res-info">
+            <div class="res-name">{{ r.title }}</div>
+            <div class="res-auth">{{ r.author }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function exportReport(id){
+  const r=await fetch(`/api/export/${id}`);const d=await r.json();
+  if(!d.ok)return;
+  const blob=new Blob([d.text],{type:'text/plain'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`CurricuForge_${d.title.replace(/\s+/g,'_')}.txt`;a.click();URL.revokeObjectURL(a.href);
+}
+async function toggleFav(id){
+  const r=await fetch(`/api/curriculum/${id}/favorite`,{method:'POST'});
+  const d=await r.json();
+  const btn=document.getElementById('favBtn');
+  if(d.ok){
+    btn.textContent=d.is_favorite?'⭐ Unfavourite':'☆ Add to Favourites';
+    btn.classList.toggle('active',d.is_favorite);
+  }
+}
+</script>
+{% endblock %}

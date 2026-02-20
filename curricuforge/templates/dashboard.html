@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CurricuForge{% endblock %}
+{% block content %}
+
+<section class="dash-section">
+  <div class="dash-inner">
+
+    <!-- WELCOME HEADER -->
+    <div class="dash-header">
+      <div>
+        <p class="dash-greeting">Welcome back,</p>
+        <h1 class="dash-name">{{ user.name }} <span class="role-badge">{{ user.role.replace('_',' ').title() }}</span></h1>
+        {% if user.institution %}<p class="dash-inst">📍 {{ user.institution }}</p>{% endif %}
+      </div>
+      <a href="{{ url_for('forge_page') }}" class="btn-main pulse">⚡ New Curriculum</a>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-row">
+      <div class="stat-card glass">
+        <div class="sc-num">{{ total }}</div>
+        <div class="sc-label">Curricula Generated</div>
+        <div class="sc-icon">📚</div>
+      </div>
+      <div class="stat-card glass">
+        <div class="sc-num">{{ favorites }}</div>
+        <div class="sc-label">Favourites</div>
+        <div class="sc-icon">⭐</div>
+      </div>
+      <div class="stat-card glass">
+        <div class="sc-num" id="weeksStat">—</div>
+        <div class="sc-label">Total Weeks Planned</div>
+        <div class="sc-icon">📅</div>
+      </div>
+      <div class="stat-card glass">
+        <div class="sc-num">AI</div>
+        <div class="sc-label">Engine Active</div>
+        <div class="sc-icon">🤖</div>
+      </div>
+    </div>
+
+    <!-- FILTERS + SEARCH -->
+    <div class="lib-header">
+      <h2 class="lib-title">Your Curriculum Library</h2>
+      <div class="lib-controls">
+        <input id="searchInput" type="text" placeholder="🔍 Search curricula…" oninput="filterCards()" class="search-input"/>
+        <select id="filterLevel" onchange="filterCards()" class="filter-select">
+          <option value="">All Levels</option>
+          <option>Undergraduate</option>
+          <option>Postgraduate / Masters</option>
+          <option>Diploma</option>
+          <option>Certificate</option>
+          <option>Professional Training</option>
+          <option>K-12 (School)</option>
+        </select>
+        <select id="sortBy" onchange="filterCards()" class="filter-select">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="az">A → Z</option>
+          <option value="fav">Favourites First</option>
+        </select>
+      </div>
+    </div>
+
+    {% if curricula %}
+    <div class="curr-grid" id="currGrid">
+      {% for c in curricula %}
+      <div class="curr-card glass"
+           data-title="{{ c.title|lower }}"
+           data-level="{{ c.level }}"
+           data-fav="{{ c.is_favorite }}"
+           data-date="{{ c.created }}">
+        <div class="cc-top">
+          <div class="cc-badges">
+            <span class="cc-badge teal">{{ c.level }}</span>
+            <span class="cc-badge purple">{{ c.weeks }}w</span>
+            {% if c.mode %}<span class="cc-badge gold">{{ c.mode }}</span>{% endif %}
+          </div>
+          <button class="fav-btn {% if c.is_favorite %}active{% endif %}"
+                  onclick="toggleFav({{ c.id }}, this)" title="Toggle Favourite">
+            {% if c.is_favorite %}⭐{% else %}☆{% endif %}
+          </button>
+        </div>
+        <h3 class="cc-title">{{ c.title }}</h3>
+        <p class="cc-subject">{{ c.subject }}{% if c.focus %} · {{ c.focus }}{% endif %}</p>
+        <p class="cc-date">{{ c.created[:16] }}</p>
+        <div class="cc-actions">
+          <a href="{{ url_for('view_curriculum', cid=c.id) }}" class="btn-view">View →</a>
+          <button class="btn-del" onclick="deleteCurriculum({{ c.id }}, this)">Delete</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state glass">
+      <div class="empty-ico">🎓</div>
+      <h3>No curricula yet</h3>
+      <p>Generate your first AI-powered curriculum to get started.</p>
+      <a href="{{ url_for('forge_page') }}" class="btn-main">⚡ Forge Now</a>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script>
+// Compute total weeks
+const cards=document.querySelectorAll('.curr-card');
+let totalW=0;
+cards.forEach(c=>{
+  const m=c.querySelector('.cc-badge.purple');
+  if(m)totalW+=parseInt(m.textContent)||0;
+});
+const ws=document.getElementById('weeksStat');
+if(ws)ws.textContent=totalW||'—';
+
+function filterCards(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const lv=document.getElementById('filterLevel').value;
+  const sb=document.getElementById('sortBy').value;
+  let arr=Array.from(cards);
+  arr.forEach(c=>{
+    const matchQ=!q||c.dataset.title.includes(q);
+    const matchL=!lv||c.dataset.level===lv;
+    c.style.display=(matchQ&&matchL)?'':'none';
+  });
+  // Sort
+  const grid=document.getElementById('currGrid');
+  if(!grid)return;
+  const visible=arr.filter(c=>c.style.display!=='none');
+  visible.sort((a,b)=>{
+    if(sb==='az')return a.dataset.title.localeCompare(b.dataset.title);
+    if(sb==='oldest')return new Date(a.dataset.date)-new Date(b.dataset.date);
+    if(sb==='fav')return (b.dataset.fav==='1'?1:0)-(a.dataset.fav==='1'?1:0);
+    return new Date(b.dataset.date)-new Date(a.dataset.date);
+  });
+  visible.forEach(c=>grid.appendChild(c));
+}
+
+async function toggleFav(id,btn){
+  const r=await fetch(`/api/curriculum/${id}/favorite`,{method:'POST'});
+  const d=await r.json();
+  if(d.ok){
+    btn.textContent=d.is_favorite?'⭐':'☆';
+    btn.classList.toggle('active',d.is_favorite);
+    btn.closest('.curr-card').dataset.fav=d.is_favorite?'1':'0';
+  }
+}
+
+async function deleteCurriculum(id,btn){
+  if(!confirm('Delete this curriculum? This cannot be undone.'))return;
+  const r=await fetch(`/api/curriculum/${id}/delete`,{method:'POST'});
+  const d=await r.json();
+  if(d.ok){btn.closest('.curr-card').remove();}
+}
+</script>
+{% endblock %}

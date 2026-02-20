@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}CurricuForge — AI Curriculum Design System{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-chip"><span class="chip-dot"></span>Generative AI · IBM AI · Hugging Face</div>
+    <h1 class="hero-title">
+      <em>Design</em> Curricula<br>
+      <strong>at the Speed</strong><br>
+      of Thought
+    </h1>
+    <p class="hero-sub">CurricuForge uses Generative AI to automate curriculum design — generating structured courses, topic plans and measurable learning outcomes aligned to industry standards.</p>
+    <div class="hero-btns">
+      <a href="{{ url_for('auth_page') }}" class="btn-main">⚡ Get Started Free</a>
+      <a href="#features" class="btn-outline">Explore Features</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-pill glass"><div class="stat-n">12×</div><div class="stat-l">Faster Design</div></div>
+      <div class="stat-pill glass"><div class="stat-n">100+</div><div class="stat-l">Domains</div></div>
+      <div class="stat-pill glass"><div class="stat-n">AI</div><div class="stat-l">Powered Core</div></div>
+      <div class="stat-pill glass"><div class="stat-n">∞</div><div class="stat-l">Customizable</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="section-inner">
+    <p class="eyebrow">Platform Capabilities</p>
+    <h2 class="sec-title">Everything you need to build<br><em style="color:var(--c2);font-style:italic;font-family:'Cormorant Garamond',serif">world-class programs</em></h2>
+    <p class="sec-sub">From initial concept to accreditation-ready documents — CurricuForge handles the entire curriculum lifecycle.</p>
+    <div class="feat-grid">
+      <div class="feat-card"><div class="feat-ico i1">🧩</div><h3>Course Structure Generation</h3><p>Auto-generate week-by-week modules with logical progression and prerequisite mapping.</p></div>
+      <div class="feat-card"><div class="feat-ico i2">🎯</div><h3>Learning Outcome Mapping</h3><p>Bloom's taxonomy-aligned outcomes automatically mapped to every module and assessment.</p></div>
+      <div class="feat-card"><div class="feat-ico i3">💡</div><h3>Topic Recommendations</h3><p>AI-curated topic clusters based on live industry standards and academic benchmarks.</p></div>
+      <div class="feat-card"><div class="feat-ico i4">📊</div><h3>Curriculum Dashboard</h3><p>Personal workspace to manage, organise and track all your generated curricula.</p></div>
+      <div class="feat-card"><div class="feat-ico i5">⚙️</div><h3>Academic Optimisation</h3><p>Cognitive load balancing, pacing optimisation and accreditation-readiness built in.</p></div>
+      <div class="feat-card"><div class="feat-ico i6">📄</div><h3>Export & Share</h3><p>One-click export to formatted reports for committee review or LMS upload.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="cta-inner glass">
+    <h2 class="cta-title">Ready to forge your first curriculum?</h2>
+    <p class="cta-sub">Join educators building industry-aligned programs with AI — completely free to start.</p>
+    <a href="{{ url_for('auth_page') }}" class="btn-main">Create Free Account →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="ft-logo"><div class="logo-mark sm">CF</div><span class="logo-text">CurricuForge</span></div>
+  <div class="ft-tech">Built with <span>Python · Flask · SQLite</span> &nbsp;·&nbsp; <span>Gemini AI · IBM AI · Hugging Face</span></div>
+</footer>
+{% endblock %}

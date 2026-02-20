@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Forge — CurricuForge{% endblock %}
+{% block content %}
+
+<section class="forge-section">
+  <div class="forge-inner">
+    <div class="forge-head">
+      <p class="eyebrow">AI Forge</p>
+      <h1 class="sec-title">Design Your Curriculum</h1>
+      <p class="sec-sub">Fill in your requirements and let the AI engine forge a complete, structured curriculum in seconds.</p>
+    </div>
+
+    <!-- FORM -->
+    <div class="forge-form glass" id="formPanel">
+      <div class="form-grid">
+
+        <div class="form-col">
+          <div class="form-section-label">📋 Course Information</div>
+          <div class="field">
+            <label>Subject / Course Title <span class="req">*</span></label>
+            <input id="subject" type="text" placeholder="e.g. Machine Learning, Clinical Nursing, Aerospace Engineering"/>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Academic Level <span class="req">*</span></label>
+              <select id="level">
+                <option>Undergraduate</option>
+                <option>Postgraduate / Masters</option>
+                <option>PhD / Doctoral</option>
+                <option>Diploma</option>
+                <option>Certificate</option>
+                <option>Professional Training</option>
+                <option>K-12 (School)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Duration (Weeks)</label>
+              <input id="weeks" type="number" min="4" max="52" value="12"/>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Industry / Focus Area</label>
+              <input id="focus" type="text" placeholder="e.g. FinTech, Healthcare, Aerospace"/>
+            </div>
+            <div class="field">
+              <label>Teaching Mode</label>
+              <select id="mode">
+                <option>In-Person</option>
+                <option>Online / Remote</option>
+                <option>Hybrid</option>
+                <option>Self-Paced</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-col">
+          <div class="form-section-label">🎯 Learning Configuration</div>
+          <div class="field">
+            <label>Desired Learning Outcomes</label>
+            <textarea id="outcomes" rows="4" placeholder="Describe what students should know or be able to do. Include specific competencies, skills or certifications required…"></textarea>
+          </div>
+          <div class="field">
+            <label>Prerequisites / Prior Knowledge</label>
+            <input id="prereqs" type="text" placeholder="e.g. Basic Python, High school mathematics, None"/>
+          </div>
+          <div class="field">
+            <label>Assessment Style</label>
+            <select id="assess">
+              <option>Mixed (Quizzes, Assignments, Projects)</option>
+              <option>Project-Based Learning</option>
+              <option>Examination-Heavy</option>
+              <option>Portfolio-Based</option>
+              <option>Research-Oriented</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <button class="forge-btn" id="forgeBtn" onclick="generateCurriculum()">
+        <div class="btn-inner">
+          <span class="btn-label">⚡ Forge Curriculum with AI</span>
+          <span class="btn-hint">Powered by Gemini AI · IBM AI · Hugging Face · Saved to your account</span>
+        </div>
+      </button>
+      <p class="form-tip">Works in Demo Mode without API configuration — always produces a full structured curriculum.</p>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-panel hidden glass" id="loadingPanel">
+      <div class="ring-wrap">
+        <div class="ring"></div><div class="ring ring2"></div><div class="ring ring3"></div>
+      </div>
+      <div class="load-title">Forging your curriculum…</div>
+      <div class="load-sub">Analysing requirements · Mapping outcomes · Structuring modules</div>
+      <div class="steps">
+        <div class="step active" id="s1"><div class="step-dot"></div>Parsing course requirements</div>
+        <div class="step" id="s2"><div class="step-dot"></div>Generating module structure</div>
+        <div class="step" id="s3"><div class="step-dot"></div>Mapping learning outcomes</div>
+        <div class="step" id="s4"><div class="step-dot"></div>Curating resources & skills</div>
+        <div class="step" id="s5"><div class="step-dot"></div>Saving to your library</div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="result-wrap hidden" id="resultPanel">
+
+      <div class="res-header glass">
+        <div class="res-chips" id="resChips"></div>
+        <div class="res-title" id="resTitle"></div>
+        <div class="res-desc" id="resDesc"></div>
+        <div class="res-actions">
+          <button class="btn-export" id="exportBtn">↓ Export Report</button>
+          <a id="viewBtn" href="#" class="btn-view-full">View Full →</a>
+          <button class="btn-reset" onclick="resetForm()">← New Curriculum</button>
+        </div>
+      </div>
+
+      <div class="res-blocks-grid">
+        <div class="res-block glass">
+          <div class="block-label c1">✦ Learning Outcomes</div>
+          <ul class="outcomes-ul" id="outcomesUl"></ul>
+        </div>
+        <div class="res-block glass">
+          <div class="block-label c2">◎ Skills Developed</div>
+          <div class="skills-wrap" id="skillsWrap"></div>
+        </div>
+      </div>
+
+      <div class="res-block glass">
+        <div class="block-label c3">⬡ Weekly Modules</div>
+        <div class="modules-grid" id="modulesGrid"></div>
+      </div>
+
+      <div class="res-block glass">
+        <div class="block-label c4">◈ Suggested Resources</div>
+        <div class="res-list" id="resList"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script>
+let _currId=null;
+let _stepTimer=null;
+let _currData=null;
+
+async function generateCurriculum(){
+  const subject=document.getElementById('subject').value.trim();
+  if(!subject){
+    const el=document.getElementById('subject');
+    el.style.borderColor='rgba(255,80,80,.7)';el.style.boxShadow='0 0 0 4px rgba(255,80,80,.1)';el.focus();
+    setTimeout(()=>{el.style.borderColor='';el.style.boxShadow='';},2200);return;
+  }
+  const payload={
+    subject,level:document.getElementById('level').value,
+    weeks:parseInt(document.getElementById('weeks').value)||12,
+    focus:document.getElementById('focus').value.trim(),
+    mode:document.getElementById('mode').value,
+    outcomes:document.getElementById('outcomes').value.trim(),
+    prereqs:document.getElementById('prereqs').value.trim(),
+    assess:document.getElementById('assess').value,
+  };
+  showLoading();
+  try{
+    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();
+    if(!d.ok)throw new Error(d.msg||'Generation failed');
+    _currData=d.data; _currId=d.id;
+    renderResult(d.data,d.source,d.id);
+  }catch(e){hideLoading();alert('Error: '+e.message);}
+}
+
+function showLoading(){
+  document.getElementById('formPanel').classList.add('hidden');
+  document.getElementById('resultPanel').classList.add('hidden');
+  document.getElementById('loadingPanel').classList.remove('hidden');
+  document.getElementById('loadingPanel').scrollIntoView({behavior:'smooth',block:'center'});
+  const ids=['s1','s2','s3','s4','s5'];let i=0;
+  ids.forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById(ids[0]).classList.add('active');
+  _stepTimer=setInterval(()=>{
+    if(i<ids.length-1){document.getElementById(ids[i]).classList.remove('active');i++;document.getElementById(ids[i]).classList.add('active');}
+  },900);
+}
+function hideLoading(){clearInterval(_stepTimer);document.getElementById('loadingPanel').classList.add('hidden');}
+
+function renderResult(c,source,id){
+  hideLoading();
+  document.getElementById('resChips').innerHTML=`
+    <span class="rchip teal">${esc(c.level)}</span>
+    <span class="rchip purple">${c.duration_weeks} Weeks</span>
+    <span class="rchip gold">${esc(c.teaching_mode||'In-Person')}</span>
+    <span class="rchip ${source==='gemini'?'teal':'pink'}">${source==='gemini'?'Gemini AI':'Demo Mode'}</span>
+    <span class="rchip green">✓ Saved to Library</span>
+  `;
+  document.getElementById('resTitle').textContent=c.course_title||'Curriculum';
+  document.getElementById('resDesc').textContent=c.description||'';
+  document.getElementById('outcomesUl').innerHTML=(c.learning_outcomes||[]).map(o=>`<li>${esc(o)}</li>`).join('');
+  document.getElementById('skillsWrap').innerHTML=(c.skills||[]).map(s=>`<span class="skill">${esc(s)}</span>`).join('');
+  document.getElementById('modulesGrid').innerHTML=(c.modules||[]).map(m=>`
+    <div class="mod-card">
+      <div class="mod-wk">Week ${m.week}</div>
+      <div class="mod-title">${esc(m.title)}</div>
+      <ul class="mod-topics">${(m.topics||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+      <span class="mod-assess">${esc(m.assessments||'Assignment')}</span>
+    </div>`).join('');
+  document.getElementById('resList').innerHTML=(c.suggested_resources||[]).map(r=>`
+    <div class="res-row"><div class="res-type">${esc(r.type)}</div><div class="res-info"><div class="res-name">${esc(r.title)}</div><div class="res-auth">${esc(r.author)}</div></div></div>`).join('');
+  if(id){
+    document.getElementById('viewBtn').href=`/curriculum/${id}`;
+    document.getElementById('exportBtn').onclick=()=>exportReport(id);
+  }
+  document.getElementById('resultPanel').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('resultPanel').scrollIntoView({behavior:'smooth',block:'start'}),80);
+}
+
+async function exportReport(id){
+  const r=await fetch(`/api/export/${id}`);const d=await r.json();
+  if(!d.ok)return;
+  const blob=new Blob([d.text],{type:'text/plain'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`CurricuForge_${d.title.replace(/\s+/g,'_')}.txt`;a.click();URL.revokeObjectURL(a.href);
+}
+
+function resetForm(){
+  _currId=null;_currData=null;
+  document.getElementById('resultPanel').classList.add('hidden');
+  document.getElementById('formPanel').classList.remove('hidden');
+  document.getElementById('formPanel').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+document.getElementById('subject').addEventListener('keydown',e=>{if(e.key==='Enter')generateCurriculum();});
+</script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Sign In — CurricuForge{% endblock %}
+{% block content %}
+
+<section class="auth-section">
+  <div class="auth-card glass">
+
+    <div class="auth-logo">
+      <div class="logo-mark lg">CF</div>
+      <span class="logo-text xl">CurricuForge</span>
+    </div>
+    <p class="auth-tagline">AI-Powered Curriculum Design System</p>
+
+    <!-- TABS -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="loginTab" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" id="registerTab" onclick="switchTab('register')">Create Account</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+      <div class="afield">
+        <label>Email Address</label>
+        <input id="l_email" type="email" placeholder="you@institution.edu" autocomplete="email"/>
+      </div>
+      <div class="afield">
+        <label>Password</label>
+        <input id="l_password" type="password" placeholder="Your password" autocomplete="current-password"/>
+      </div>
+      <div class="auth-msg hidden" id="loginMsg"></div>
+      <button class="btn-auth" onclick="doLogin()">
+        <span id="loginBtnTxt">Sign In →</span>
+      </button>
+      <p class="auth-switch">Don't have an account? <a onclick="switchTab('register')">Create one free</a></p>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerForm" class="hidden">
+      <div class="afield-row">
+        <div class="afield">
+          <label>Full Name</label>
+          <input id="r_name" type="text" placeholder="Dr. Jane Smith"/>
+        </div>
+        <div class="afield">
+          <label>Role</label>
+          <select id="r_role">
+            <option value="educator">Educator / Professor</option>
+            <option value="designer">Curriculum Designer</option>
+            <option value="admin">Academic Administrator</option>
+            <option value="student">Student / Researcher</option>
+          </select>
+        </div>
+      </div>
+      <div class="afield">
+        <label>Email Address</label>
+        <input id="r_email" type="email" placeholder="you@institution.edu" autocomplete="email"/>
+      </div>
+      <div class="afield">
+        <label>Institution / University <span class="opt">(optional)</span></label>
+        <input id="r_inst" type="text" placeholder="e.g. MIT, IIT Bombay, Harvard"/>
+      </div>
+      <div class="afield">
+        <label>Password <span class="opt">min. 6 characters</span></label>
+        <input id="r_password" type="password" placeholder="Create a strong password" autocomplete="new-password"/>
+      </div>
+      <div class="auth-msg hidden" id="registerMsg"></div>
+      <button class="btn-auth" onclick="doRegister()">
+        <span id="registerBtnTxt">Create Account →</span>
+      </button>
+      <p class="auth-switch">Already have an account? <a onclick="switchTab('login')">Sign in</a></p>
+    </div>
+
+  </div>
+
+  <!-- SIDE FACTS -->
+  <div class="auth-side">
+    <div class="side-fact glass">
+      <div class="fact-ico">⚡</div>
+      <div class="fact-text"><strong>12× Faster</strong> curriculum design with AI assistance</div>
+    </div>
+    <div class="side-fact glass">
+      <div class="fact-ico">🎯</div>
+      <div class="fact-text"><strong>Bloom's Taxonomy</strong> learning outcome alignment built-in</div>
+    </div>
+    <div class="side-fact glass">
+      <div class="fact-ico">💾</div>
+      <div class="fact-text"><strong>Auto-saved</strong> to your personal curriculum library</div>
+    </div>
+    <div class="side-fact glass">
+      <div class="fact-ico">📥</div>
+      <div class="fact-text"><strong>One-click export</strong> to accreditation-ready reports</div>
+    </div>
+  </div>
+
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function switchTab(tab){
+  document.getElementById('loginForm').classList.toggle('hidden', tab!=='login');
+  document.getElementById('registerForm').classList.toggle('hidden', tab!=='register');
+  document.getElementById('loginTab').classList.toggle('active', tab==='login');
+  document.getElementById('registerTab').classList.toggle('active', tab==='register');
+}
+
+async function doLogin(){
+  const email=document.getElementById('l_email').value.trim();
+  const password=document.getElementById('l_password').value;
+  const msg=document.getElementById('loginMsg');
+  const btn=document.getElementById('loginBtnTxt');
+  if(!email||!password){showMsg(msg,'Please fill in all fields','error');return;}
+  btn.textContent='Signing in…';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    const d=await r.json();
+    if(d.ok){showMsg(msg,'Welcome back!','success');setTimeout(()=>window.location=d.redirect,600);}
+    else{showMsg(msg,d.msg,'error');btn.textContent='Sign In →';}
+  }catch(e){showMsg(msg,'Connection error','error');btn.textContent='Sign In →';}
+}
+
+async function doRegister(){
+  const name=document.getElementById('r_name').value.trim();
+  const email=document.getElementById('r_email').value.trim();
+  const password=document.getElementById('r_password').value;
+  const role=document.getElementById('r_role').value;
+  const institution=document.getElementById('r_inst').value.trim();
+  const msg=document.getElementById('registerMsg');
+  const btn=document.getElementById('registerBtnTxt');
+  if(!name||!email||!password){showMsg(msg,'Please fill in all required fields','error');return;}
+  btn.textContent='Creating account…';
+  try{
+    const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password,role,institution})});
+    const d=await r.json();
+    if(d.ok){showMsg(msg,d.msg+' Redirecting to sign in…','success');setTimeout(()=>switchTab('login'),1500);}
+    else{showMsg(msg,d.msg,'error');btn.textContent='Create Account →';}
+  }catch(e){showMsg(msg,'Connection error','error');btn.textContent='Create Account →';}
+}
+
+function showMsg(el,txt,type){
+  el.textContent=txt;el.className='auth-msg '+type;
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    if(!document.getElementById('registerForm').classList.contains('hidden'))doRegister();
+    else doLogin();
+  }
+});
+</script>
+{% endblock %}
